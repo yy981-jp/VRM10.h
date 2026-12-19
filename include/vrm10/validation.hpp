@@ -1,10 +1,13 @@
 #pragma once
 
+#include <vrm10/detail/expression.hpp>
+#include <vrm10/detail/humanoid.hpp>
 #include <vrm10/model.hpp>
 #include <vrm10/parser/materials_mtoon.hpp>
 #include <vrm10/parser/node_constraint.hpp>
 #include <vrm10/parser/spring_bone.hpp>
 #include <vrm10/parser/vrm.hpp>
+#include <vrm10/parser/vrm_animation.hpp>
 
 #include <nlohmann/json.hpp>
 
@@ -17,6 +20,7 @@
 #include <string>
 #include <string_view>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -341,84 +345,6 @@ inline void prefixIssuePaths(ValidationReport& report, const std::string& prefix
 	}
 }
 
-struct HumanBoneHierarchyEntry {
-	HumanBone bone;
-	HumanBone parent;
-	bool hasParent;
-	bool parentRequired;
-};
-
-inline constexpr HumanBoneHierarchyEntry HumanBoneHierarchy[] = {
-	{HumanBone::hips, HumanBone::hips, false, false},
-	{HumanBone::spine, HumanBone::hips, true, true},
-	{HumanBone::chest, HumanBone::spine, true, true},
-	{HumanBone::upperChest, HumanBone::chest, true, true},
-	{HumanBone::neck, HumanBone::upperChest, true, false},
-	{HumanBone::head, HumanBone::neck, true, false},
-	{HumanBone::leftEye, HumanBone::head, true, true},
-	{HumanBone::rightEye, HumanBone::head, true, true},
-	{HumanBone::jaw, HumanBone::head, true, true},
-	{HumanBone::leftUpperLeg, HumanBone::hips, true, true},
-	{HumanBone::leftLowerLeg, HumanBone::leftUpperLeg, true, true},
-	{HumanBone::leftFoot, HumanBone::leftLowerLeg, true, true},
-	{HumanBone::leftToes, HumanBone::leftFoot, true, true},
-	{HumanBone::rightUpperLeg, HumanBone::hips, true, true},
-	{HumanBone::rightLowerLeg, HumanBone::rightUpperLeg, true, true},
-	{HumanBone::rightFoot, HumanBone::rightLowerLeg, true, true},
-	{HumanBone::rightToes, HumanBone::rightFoot, true, true},
-	{HumanBone::leftShoulder, HumanBone::upperChest, true, false},
-	{HumanBone::leftUpperArm, HumanBone::leftShoulder, true, false},
-	{HumanBone::leftLowerArm, HumanBone::leftUpperArm, true, true},
-	{HumanBone::leftHand, HumanBone::leftLowerArm, true, true},
-	{HumanBone::rightShoulder, HumanBone::upperChest, true, false},
-	{HumanBone::rightUpperArm, HumanBone::rightShoulder, true, false},
-	{HumanBone::rightLowerArm, HumanBone::rightUpperArm, true, true},
-	{HumanBone::rightHand, HumanBone::rightLowerArm, true, true},
-	{HumanBone::leftThumbMetacarpal, HumanBone::leftHand, true, true},
-	{HumanBone::leftThumbProximal, HumanBone::leftThumbMetacarpal, true, true},
-	{HumanBone::leftThumbDistal, HumanBone::leftThumbProximal, true, true},
-	{HumanBone::leftIndexProximal, HumanBone::leftHand, true, true},
-	{HumanBone::leftIndexIntermediate, HumanBone::leftIndexProximal, true, true},
-	{HumanBone::leftIndexDistal, HumanBone::leftIndexIntermediate, true, true},
-	{HumanBone::leftMiddleProximal, HumanBone::leftHand, true, true},
-	{HumanBone::leftMiddleIntermediate, HumanBone::leftMiddleProximal, true, true},
-	{HumanBone::leftMiddleDistal, HumanBone::leftMiddleIntermediate, true, true},
-	{HumanBone::leftRingProximal, HumanBone::leftHand, true, true},
-	{HumanBone::leftRingIntermediate, HumanBone::leftRingProximal, true, true},
-	{HumanBone::leftRingDistal, HumanBone::leftRingIntermediate, true, true},
-	{HumanBone::leftLittleProximal, HumanBone::leftHand, true, true},
-	{HumanBone::leftLittleIntermediate, HumanBone::leftLittleProximal, true, true},
-	{HumanBone::leftLittleDistal, HumanBone::leftLittleIntermediate, true, true},
-	{HumanBone::rightThumbMetacarpal, HumanBone::rightHand, true, true},
-	{HumanBone::rightThumbProximal, HumanBone::rightThumbMetacarpal, true, true},
-	{HumanBone::rightThumbDistal, HumanBone::rightThumbProximal, true, true},
-	{HumanBone::rightIndexProximal, HumanBone::rightHand, true, true},
-	{HumanBone::rightIndexIntermediate, HumanBone::rightIndexProximal, true, true},
-	{HumanBone::rightIndexDistal, HumanBone::rightIndexIntermediate, true, true},
-	{HumanBone::rightMiddleProximal, HumanBone::rightHand, true, true},
-	{HumanBone::rightMiddleIntermediate, HumanBone::rightMiddleProximal, true, true},
-	{HumanBone::rightMiddleDistal, HumanBone::rightMiddleIntermediate, true, true},
-	{HumanBone::rightRingProximal, HumanBone::rightHand, true, true},
-	{HumanBone::rightRingIntermediate, HumanBone::rightRingProximal, true, true},
-	{HumanBone::rightRingDistal, HumanBone::rightRingIntermediate, true, true},
-	{HumanBone::rightLittleProximal, HumanBone::rightHand, true, true},
-	{HumanBone::rightLittleIntermediate, HumanBone::rightLittleProximal, true, true},
-	{HumanBone::rightLittleDistal, HumanBone::rightLittleIntermediate, true, true}
-};
-
-inline const HumanBoneHierarchyEntry* findHumanBoneHierarchy(HumanBone bone) noexcept {
-	for (const auto& entry : HumanBoneHierarchy) {
-		if (entry.bone == bone) return &entry;
-	}
-	return nullptr;
-}
-
-inline std::string_view humanBoneName(HumanBone bone) noexcept {
-	for (const auto& entry : HumanBoneEntries) {
-		if (entry.bone == bone) return entry.name;
-	}
-	return "unknown";
-}
 
 inline bool isAncestorOrSelf(NodeIndex ancestor, NodeIndex descendant, const ValidationContext& context) {
 	if (ancestor == descendant) return true;
@@ -441,6 +367,51 @@ inline bool isStrictAncestor(NodeIndex ancestor, NodeIndex descendant, const Val
 } // namespace detail
 
 namespace detail {
+
+
+inline ValidationReport validateHumanoidData(const Humanoid& humanoid,const ValidationContext& context,const std::string& humanoidPath,bool allowEyeBones,bool checkRequiredBones) {
+	ValidationReport report;
+	std::unordered_map<std::uint32_t,HumanBone> assigned;
+	const bool hasHierarchy=context.nodeParents.size()==context.nodeCount;
+	const std::string bonesPath=childPath(humanoidPath,"humanBones");
+	for (const auto& entry:HumanBoneEntries) {
+		const auto& node=humanoid[entry.bone];
+		const std::string bonePath=childPath(bonesPath,entry.name), nodePath=childPath(bonePath,"node");
+		if (!node) {
+			if (checkRequiredBones&&entry.required) addJsonIssue(report,"humanoid-required-bone-missing",bonePath,"Required humanoid bone is missing.");
+			continue;
+		}
+		if (!allowEyeBones&&(entry.bone==HumanBone::leftEye||entry.bone==HumanBone::rightEye))
+			addJsonIssue(report,"humanoid-eye-bone-not-allowed",nodePath,"VRM Animation Humanoid must not define eye bones.");
+		if (node->value>=context.nodeCount)
+			addJsonIssue(report,"node-index-out-of-range",nodePath,"Node index "+std::to_string(node->value)+" is outside the glTF nodes array.");
+		if (!assigned.emplace(node->value,entry.bone).second)
+			addJsonIssue(report,"duplicate-humanoid-node",nodePath,"A glTF node must not be assigned to more than one humanoid bone.");
+		const auto* hierarchy=findHumanBoneHierarchy(entry.bone);
+		if (!hierarchy||!hierarchy->hasParent) continue;
+		HumanBone parentBone=hierarchy->parent;
+		if (!humanoid[parentBone]) {
+			if (hierarchy->parentRequired) {
+				addJsonIssue(report,"missing-humanoid-parent-bone",nodePath,"Bone '"+std::string(entry.name)+"' requires parent bone '"+std::string(humanBoneName(parentBone))+"'.");
+				continue;
+			}
+			bool found=false;
+			while (true) {
+				if (humanoid[parentBone]) { found=true; break; }
+				const auto* parent=findHumanBoneHierarchy(parentBone);
+				if (!parent||!parent->hasParent) break;
+				parentBone=parent->parent;
+			}
+			if (!found) continue;
+		}
+		if (hasHierarchy&&node->value<context.nodeCount) {
+			const auto& parentNode=humanoid[parentBone];
+			if (parentNode&&parentNode->value<context.nodeCount&&!isAncestorOrSelf(*parentNode,*node,context))
+				addJsonIssue(report,"humanoid-bone-not-descendant-of-parent",nodePath,"Bone '"+std::string(entry.name)+"' must be a descendant of its assigned parent bone.");
+		}
+	}
+	return report;
+}
 
 inline ValidationReport validateVrmData(const Vrm& vrm, const ValidationContext& context) {
 	ValidationReport report;
@@ -465,65 +436,7 @@ inline ValidationReport validateVrmData(const Vrm& vrm, const ValidationContext&
 		}
 	};
 
-	std::unordered_map<std::uint32_t, HumanBone> assignedBones;
-	const bool hasNodeHierarchy = context.nodeParents.size() == context.nodeCount;
-	for (const auto& entry : detail::HumanBoneEntries) {
-		const auto& node = vrm.humanoid[entry.bone];
-		if (!node) continue;
-		const auto path = detail::childPath(detail::childPath("/humanoid/humanBones", entry.name), "node");
-		addNodeIssue(path, *node);
-		const auto inserted = assignedBones.emplace(node->value, entry.bone);
-		if (!inserted.second) {
-			report.issues.push_back({
-				ValidationSeverity::Error,
-				"duplicate-humanoid-node",
-				path,
-				"A glTF node must not be assigned to more than one humanoid bone."
-			});
-		}
-
-		const auto* hierarchy = detail::findHumanBoneHierarchy(entry.bone);
-		if (!hierarchy || !hierarchy->hasParent) continue;
-
-		HumanBone parentBone = hierarchy->parent;
-		if (!vrm.humanoid[parentBone]) {
-			if (hierarchy->parentRequired) {
-				report.issues.push_back({
-					ValidationSeverity::Error,
-					"missing-humanoid-parent-bone",
-					path,
-					"Bone '" + std::string(entry.name) + "' requires parent bone '" +
-						std::string(detail::humanBoneName(parentBone)) + "'."
-				});
-				continue;
-			}
-
-			bool foundAssignedAncestor = false;
-			while (true) {
-				if (vrm.humanoid[parentBone]) {
-					foundAssignedAncestor = true;
-					break;
-				}
-				const auto* parentHierarchy = detail::findHumanBoneHierarchy(parentBone);
-				if (!parentHierarchy || !parentHierarchy->hasParent) break;
-				parentBone = parentHierarchy->parent;
-			}
-			if (!foundAssignedAncestor) continue;
-		}
-
-		if (hasNodeHierarchy && node->value < context.nodeCount) {
-			const auto& parentNode = vrm.humanoid[parentBone];
-			if (parentNode && parentNode->value < context.nodeCount &&
-				!detail::isAncestorOrSelf(*parentNode, *node, context)) {
-				report.issues.push_back({
-					ValidationSeverity::Error,
-					"humanoid-bone-not-descendant-of-parent",
-					path,
-					"Bone '" + std::string(entry.name) + "' must be a descendant of its assigned parent bone."
-				});
-			}
-		}
-	}
+	appendIssues(report, validateHumanoidData(vrm.humanoid, context, "/humanoid", true, false));
 
 	if (vrm.meta.thumbnailImage && vrm.meta.thumbnailImage->value >= context.imageCount) {
 		report.issues.push_back({
@@ -597,6 +510,80 @@ inline ValidationReport validateVrmData(const Vrm& vrm, const ValidationContext&
 
 	return report;
 }
+
+
+inline ValidationReport validateVrmAnimationData(const VrmAnimation& animation,const ValidationContext& context) {
+	ValidationReport report;
+	if (animation.humanoid) appendIssues(report,validateHumanoidData(*animation.humanoid,context,"/humanoid",false,true));
+	auto checkNode=[&](const std::string& path,NodeIndex n) {
+		if(n.value>=context.nodeCount) addJsonIssue(report,"node-index-out-of-range",path,"Node index "+std::to_string(n.value)+" is outside the glTF nodes array.");
+	};
+	if (animation.expressions) {
+		auto checkMap=[&](const auto& map,const std::string& category,bool preset) {
+			for(const auto& item:map) {
+				const auto path=childPath(childPath("/expressions",category),item.first);
+				if(preset&&!isVrmAnimationPresetExpressionName(item.first)) addJsonIssue(report,"vrma-preset-expression-name-invalid",path,"Unknown or unsupported VRM Animation preset expression name.");
+				if(!preset&&isPresetExpressionName(item.first)) addJsonIssue(report,"vrma-custom-expression-name-reserved",path,"Custom expression names must not reuse a VRM preset expression name.");
+				checkNode(childPath(path,"node"),item.second.node);
+			}
+		};
+		checkMap(animation.expressions->preset,"preset",true);
+		checkMap(animation.expressions->custom,"custom",false);
+	}
+	if(animation.lookAt) checkNode("/lookAt/node",animation.lookAt->node);
+	return report;
+}
+inline ValidationReport validateVrmAnimationChannels(const VrmAnimation& animation,const nlohmann::json& gltf) {
+	ValidationReport report;
+	if(!gltf.is_object()) return report;
+	const auto animations=gltf.find("animations");
+	if(animations==gltf.end()) return report;
+	if(!animations->is_array()) { addJsonIssue(report,"gltf-array-invalid-type","/animations","Expected a glTF animations array."); return report; }
+	std::unordered_map<std::uint32_t,HumanBone> humanoidNodes;
+	if(animation.humanoid) for(const auto& entry:HumanBoneEntries) {
+		const auto& node=(*animation.humanoid)[entry.bone];
+		if(node) humanoidNodes.emplace(node->value,entry.bone);
+	}
+	std::unordered_set<std::uint32_t> expressionNodes;
+	if(animation.expressions) {
+		for(const auto& item:animation.expressions->preset) expressionNodes.insert(item.second.node.value);
+		for(const auto& item:animation.expressions->custom) expressionNodes.insert(item.second.node.value);
+	}
+	std::optional<std::uint32_t> lookAt;
+	if(animation.lookAt) lookAt=animation.lookAt->node.value;
+	for(std::size_t ai=0;ai<animations->size();++ai) {
+		const auto& anim=(*animations)[ai];
+		if(!anim.is_object()) continue;
+		const auto channels=anim.find("channels");
+		if(channels==anim.end()||!channels->is_array()) continue;
+		for(std::size_t ci=0;ci<channels->size();++ci) {
+			const auto& channel=(*channels)[ci];
+			if(!channel.is_object()) continue;
+			const auto target=channel.find("target");
+			if(target==channel.end()||!target->is_object()) continue;
+			const auto nodeIt=target->find("node"), pathIt=target->find("path");
+			if(nodeIt==target->end()||pathIt==target->end()||!pathIt->is_string()) continue;
+			std::uint32_t node=0;
+			if(!readIndex(*nodeIt,node)) continue;
+			const auto path=pathIt->get<std::string>();
+			const auto jsonPath=childPath(childPath(childPath(childPath("/animations",ai),"channels"),ci),"target")+"/path";
+			const auto bone=humanoidNodes.find(node);
+			if(bone!=humanoidNodes.end()) {
+				const bool hips=bone->second==HumanBone::hips;
+				if(path!="rotation"&&!(hips&&path=="translation"))
+					addJsonIssue(report,"vrma-humanoid-animation-path-invalid",jsonPath,hips?
+						"Humanoid bones may animate rotation; Hips may additionally animate translation. Scale animation is not allowed.":
+						"Humanoid bones other than Hips may animate rotation only.");
+			}
+			if(expressionNodes.count(node)&&path!="translation")
+				addJsonIssue(report,"vrma-expression-animation-path-invalid",jsonPath,"Expression animation must use translation; its X component represents the expression weight.");
+			if(lookAt&&node==*lookAt&&path!="rotation")
+				addJsonIssue(report,"vrma-look-at-animation-path-invalid",jsonPath,"LookAt direction animation must use the rotation path.");
+		}
+	}
+	return report;
+}
+
 
 
 
@@ -916,6 +903,17 @@ inline ValidationReport validate(const Vrm& vrm, const nlohmann::json& gltf) {
 	auto vrmReport = detail::validateVrmData(vrm, context);
 	detail::prefixIssuePaths(vrmReport, "/extensions/VRMC_vrm");
 	detail::appendIssues(report, vrmReport);
+	return report;
+}
+
+inline ValidationReport validate(const VrmAnimation& animation,const nlohmann::json& gltf) {
+	ValidationReport report;
+	detail::ValidationContext context;
+	detail::buildNodeContext(gltf,context,report,false);
+	auto extension=detail::validateVrmAnimationData(animation,context);
+	detail::prefixIssuePaths(extension,"/extensions/VRMC_vrm_animation");
+	detail::appendIssues(report,extension);
+	detail::appendIssues(report,detail::validateVrmAnimationChannels(animation,gltf));
 	return report;
 }
 

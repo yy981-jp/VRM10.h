@@ -1,5 +1,7 @@
 #pragma once
 
+#include <vrm10/detail/expression.hpp>
+#include <vrm10/detail/humanoid.hpp>
 #include <vrm10/detail/json_reader.hpp>
 #include <vrm10/model.hpp>
 
@@ -13,69 +15,7 @@
 namespace vrm10 {
 namespace detail {
 
-struct HumanBoneEntry {
-	std::string_view name;
-	HumanBone bone;
-	bool required;
-};
 
-inline constexpr std::array<HumanBoneEntry, HumanBoneCount> HumanBoneEntries{{
-	{"hips", HumanBone::hips, true},
-	{"spine", HumanBone::spine, true},
-	{"chest", HumanBone::chest, false},
-	{"upperChest", HumanBone::upperChest, false},
-	{"neck", HumanBone::neck, false},
-	{"head", HumanBone::head, true},
-	{"leftEye", HumanBone::leftEye, false},
-	{"rightEye", HumanBone::rightEye, false},
-	{"jaw", HumanBone::jaw, false},
-	{"leftUpperLeg", HumanBone::leftUpperLeg, true},
-	{"leftLowerLeg", HumanBone::leftLowerLeg, true},
-	{"leftFoot", HumanBone::leftFoot, true},
-	{"leftToes", HumanBone::leftToes, false},
-	{"rightUpperLeg", HumanBone::rightUpperLeg, true},
-	{"rightLowerLeg", HumanBone::rightLowerLeg, true},
-	{"rightFoot", HumanBone::rightFoot, true},
-	{"rightToes", HumanBone::rightToes, false},
-	{"leftShoulder", HumanBone::leftShoulder, false},
-	{"leftUpperArm", HumanBone::leftUpperArm, true},
-	{"leftLowerArm", HumanBone::leftLowerArm, true},
-	{"leftHand", HumanBone::leftHand, true},
-	{"rightShoulder", HumanBone::rightShoulder, false},
-	{"rightUpperArm", HumanBone::rightUpperArm, true},
-	{"rightLowerArm", HumanBone::rightLowerArm, true},
-	{"rightHand", HumanBone::rightHand, true},
-	{"leftThumbMetacarpal", HumanBone::leftThumbMetacarpal, false},
-	{"leftThumbProximal", HumanBone::leftThumbProximal, false},
-	{"leftThumbDistal", HumanBone::leftThumbDistal, false},
-	{"leftIndexProximal", HumanBone::leftIndexProximal, false},
-	{"leftIndexIntermediate", HumanBone::leftIndexIntermediate, false},
-	{"leftIndexDistal", HumanBone::leftIndexDistal, false},
-	{"leftMiddleProximal", HumanBone::leftMiddleProximal, false},
-	{"leftMiddleIntermediate", HumanBone::leftMiddleIntermediate, false},
-	{"leftMiddleDistal", HumanBone::leftMiddleDistal, false},
-	{"leftRingProximal", HumanBone::leftRingProximal, false},
-	{"leftRingIntermediate", HumanBone::leftRingIntermediate, false},
-	{"leftRingDistal", HumanBone::leftRingDistal, false},
-	{"leftLittleProximal", HumanBone::leftLittleProximal, false},
-	{"leftLittleIntermediate", HumanBone::leftLittleIntermediate, false},
-	{"leftLittleDistal", HumanBone::leftLittleDistal, false},
-	{"rightThumbMetacarpal", HumanBone::rightThumbMetacarpal, false},
-	{"rightThumbProximal", HumanBone::rightThumbProximal, false},
-	{"rightThumbDistal", HumanBone::rightThumbDistal, false},
-	{"rightIndexProximal", HumanBone::rightIndexProximal, false},
-	{"rightIndexIntermediate", HumanBone::rightIndexIntermediate, false},
-	{"rightIndexDistal", HumanBone::rightIndexDistal, false},
-	{"rightMiddleProximal", HumanBone::rightMiddleProximal, false},
-	{"rightMiddleIntermediate", HumanBone::rightMiddleIntermediate, false},
-	{"rightMiddleDistal", HumanBone::rightMiddleDistal, false},
-	{"rightRingProximal", HumanBone::rightRingProximal, false},
-	{"rightRingIntermediate", HumanBone::rightRingIntermediate, false},
-	{"rightRingDistal", HumanBone::rightRingDistal, false},
-	{"rightLittleProximal", HumanBone::rightLittleProximal, false},
-	{"rightLittleIntermediate", HumanBone::rightLittleIntermediate, false},
-	{"rightLittleDistal", HumanBone::rightLittleDistal, false}
-}};
 
 inline constexpr std::array<std::pair<std::string_view, AvatarPermission>, 3> AvatarPermissionValues{{
 	{"onlyAuthor", AvatarPermission::OnlyAuthor},
@@ -127,13 +67,7 @@ inline constexpr std::array<std::pair<std::string_view, LookAtType>, 2> LookAtTy
 	{"expression", LookAtType::Expression}
 }};
 
-inline constexpr std::array<std::string_view, 18> PresetExpressionNames{{
-	"happy", "angry", "sad", "relaxed", "surprised",
-	"aa", "ih", "ou", "ee", "oh",
-	"blink", "blinkLeft", "blinkRight",
-	"lookUp", "lookDown", "lookLeft", "lookRight",
-	"neutral"
-}};
+
 
 inline Result<Meta> parseMeta(const Json& json, const std::string& path) {
 	if (auto object = requireObject(json, path); !object) {
@@ -209,38 +143,7 @@ inline Result<Meta> parseMeta(const Json& json, const std::string& path) {
 	return result;
 }
 
-inline Result<Humanoid> parseHumanoid(const Json& json, const std::string& path) {
-	if (auto object = requireObject(json, path); !object) {
-		return object.error();
-	}
-	const auto it = json.find("humanBones");
-	const auto bonesPath = childPath(path, "humanBones");
-	if (it == json.end()) {
-		return fail<Humanoid>(ErrorCode::MissingField, bonesPath, "Required field is missing.");
-	}
-	if (!it->is_object()) {
-		return fail<Humanoid>(ErrorCode::InvalidType, bonesPath, "Expected an object.");
-	}
 
-	Humanoid result;
-	for (const auto& entry : HumanBoneEntries) {
-		const auto bonePath = childPath(bonesPath, entry.name);
-		const auto boneIt = it->find(std::string(entry.name));
-		if (boneIt == it->end()) {
-			if (entry.required) {
-				return fail<Humanoid>(ErrorCode::MissingField, bonePath, "Required humanoid bone is missing.");
-			}
-			continue;
-		}
-		if (!boneIt->is_object()) {
-			return fail<Humanoid>(ErrorCode::InvalidType, bonePath, "Expected a human bone object.");
-		}
-		auto node = readRequiredUint32(*boneIt, "node", bonePath);
-		if (!node) return node.error();
-		result[entry.bone] = NodeIndex{node.value()};
-	}
-	return result;
-}
 
 inline Result<FirstPerson> parseFirstPerson(const Json& json, const std::string& path) {
 	if (auto object = requireObject(json, path); !object) {

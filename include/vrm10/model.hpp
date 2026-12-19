@@ -493,5 +493,22 @@ struct Vrm {
 	std::optional<Expressions> expressions;
 	std::optional<LookAt> lookAt;
 };
+struct VrmAnimationExpression {
+	NodeIndex node;
+};
+struct VrmAnimationExpressions {
+	std::unordered_map<std::string, VrmAnimationExpression> preset;
+	std::unordered_map<std::string, VrmAnimationExpression> custom;
+};
+struct VrmAnimationLookAt {
+	NodeIndex node;
+	std::optional<std::array<float, 3>> offsetFromHeadBone;
+};
+struct VrmAnimation {
+	std::string specVersion;
+	std::optional<Humanoid> humanoid;
+	std::optional<VrmAnimationExpressions> expressions;
+	std::optional<VrmAnimationLookAt> lookAt;
+};
 
 } // namespace vrm10

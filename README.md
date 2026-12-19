@@ -6,7 +6,7 @@ The library intentionally does not load .vrm/.glb files and does not depend on a
 
 ## Goals
 
-- VRM 1.0 only. VRM 0.x and VRMA are out of scope.
+- VRM 1.0 and VRM Animation 1.0 (`VRMC_vrm_animation`). VRM 0.x is out of scope.
 - C++17 and header-only distribution.
 - `nlohmann::json` is the only required dependency.
 - No dependency on TinyGLTF, cgltf, a renderer, or an engine.
@@ -115,7 +115,8 @@ Malformed glTF fields needed by a validation pass are reported through `Validati
 - [x] Project skeleton and CMake package target
 - [x] Result and diagnostic types
 - [x] VRMC_vrm: Meta, Humanoid, FirstPerson, Expressions, LookAt
-- [x] Extension-specific cross-reference and semantic validation for VRMC_vrm, VRMC_springBone, VRMC_node_constraint, and VRMC_materials_mtoon
+- [x] VRMC_vrm_animation: Humanoid, Expressions, LookAt
+- [x] Extension-specific cross-reference and semantic validation for VRMC_vrm, VRMC_vrm_animation, VRMC_springBone, VRMC_node_constraint, and VRMC_materials_mtoon
 - [x] Optional TinyGLTF-to-JSON utility
 - [x] VRMC_springBone
 - [x] VRMC_node_constraint
@@ -124,7 +125,7 @@ Malformed glTF fields needed by a validation pass are reported through `Validati
 - [x] VRMC_springBone_limit
 - [x] VRMC_materials_hdr_emissiveMultiplier (legacy compatibility)
 - [x] KHR_materials_emissive_strength
-- [x] Positive and negative official JSON Schema fixtures for all seven in-scope VRMC extensions and the Khronos KHR emissive-strength extension
+- [x] Positive and negative official JSON Schema fixtures for all eight in-scope VRMC extensions and the Khronos KHR emissive-strength extension
 - [x] Real-model parser and cross-reference regression test using the pinned `init.vrm` asset
 
 The SpringBone parser is available independently through `parseSpringBone`:
@@ -197,3 +198,30 @@ GitHub Actions runs C++17 tests with GCC and Clang, validates fixtures against t
 The C++ integration test extracts only the GLB JSON chunk and passes the extension objects plus caller-derived glTF metadata to VRM10.h. It does not add a GLB loader to the library.
 
 See [memo/VALIDATION.md](memo/VALIDATION.md) for pinned upstream revisions, exact coverage, and known limitations.
+
+
+## VRM Animation (VRMA)
+
+VRM10.h parses and validates the JSON value of the glTF root extension
+\`extensions.VRMC_vrm_animation\`. It does not load a \`.vrma\` file, GLB chunks,
+or the binary data used by glTF Animation samplers.
+
+\`\`\`cpp
+nlohmann::json extension = /* glTF root extensions["VRMC_vrm_animation"] */;
+auto parsed = vrm10::parseVrmAnimation(extension);
+if (!parsed) {
+	// parsed.error().code, parsed.error().path, parsed.error().message
+	return;
+}
+
+const vrm10::VrmAnimation& animation = parsed.value();
+const auto report = vrm10::validate(animation, gltfJson);
+\`\`\`
+
+The VRMA parser reuses the common \`HumanBone\` and \`Humanoid\` data model.
+Validation checks node references, Humanoid hierarchy and uniqueness, permitted
+preset/custom expression names, and glTF Animation channel target paths associated
+with Humanoid bones, Expressions, and LookAt. Since the library does not decode
+glTF buffer data, sampled values and interpolation curves are not inspected.
+Expression-weight clamping during playback remains the consuming application's
+responsibility.

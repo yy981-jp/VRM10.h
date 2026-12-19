@@ -104,6 +104,7 @@ jobs:
           gltf_schema_dir=.ci/gltf-specification/specification/2.0/schema
           for extension in \
             VRMC_vrm \
+            VRMC_vrm_animation \
             VRMC_springBone \
             VRMC_node_constraint \
             VRMC_materials_mtoon \
@@ -132,6 +133,7 @@ jobs:
       - name: Validate official VRM JSON Schema fixtures
         run: |
           python scripts/validate_vrm_schema.py --spec-root .ci/vrm-specification --extension VRMC_vrm --fixtures tests/fixtures/vrmc_vrm
+          python scripts/validate_vrm_schema.py --spec-root .ci/vrm-specification --extension VRMC_vrm_animation --fixtures tests/fixtures/vrmc_vrm_animation
           python scripts/validate_vrm_schema.py --spec-root .ci/vrm-specification --extension VRMC_springBone --fixtures tests/fixtures/vrmc_springBone
           python scripts/validate_vrm_schema.py --spec-root .ci/vrm-specification --extension VRMC_node_constraint --fixtures tests/fixtures/vrmc_node_constraint
           python scripts/validate_vrm_schema.py --spec-root .ci/vrm-specification --extension VRMC_materials_mtoon --fixtures tests/fixtures/vrmc_materials_mtoon

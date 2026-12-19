@@ -9,7 +9,7 @@ VRM10.h uses independent validation layers because no single validator covers ev
 | C++ unit tests | Parser behavior, defaults, errors, indexes, regression cases | Our implementation contract |
 | Official JSON Schema | JSON structure, types, required fields, enums, array lengths, schema constraints | VRM Consortium schemas |
 | VRM asset validator | Full glTF/GLB structure, resource references, and supported VRM extension semantics | Independent implementation |
-| VRM10.h cross-reference validation | References and semantic relationships checked against metadata derived from the supplied glTF JSON, including Humanoid hierarchy, SpringBone chain membership including skipped nodes, center-space restrictions, node-constraint dependency cycles, mesh/texture/material-mode references, and extension compatibility rules such as emissive-strength vs. unlit | Our public validation API |
+| VRM10.h cross-reference validation | References and semantic relationships checked against metadata derived from the supplied glTF JSON, including VRM and VRM Animation Humanoid hierarchy, VRMA animation channel target-path rules, SpringBone chain membership including skipped nodes, center-space restrictions, node-constraint dependency cycles, mesh/texture/material-mode references, and extension compatibility rules such as emissive-strength vs. unlit | Our public validation API |
 
 A pass in one layer does not imply a pass in another.
 
@@ -35,7 +35,7 @@ The glTF schema revision is pinned:
 
 Both pins prevent upstream changes from silently changing CI results. Update pins deliberately and review their schema diffs together.
 
-Automated schema fixtures cover VRMC_vrm, VRMC_springBone, VRMC_node_constraint, VRMC_materials_mtoon, VRMC_springBone_extended_collider, VRMC_springBone_limit, VRMC_materials_hdr_emissiveMultiplier, and Khronos KHR_materials_emissive_strength. The validator accepts an explicit schema filename for the archived HDR extension whose schema filename does not follow the usual .schema.json convention.
+Automated schema fixtures cover VRMC_vrm, VRMC_vrm_animation, VRMC_springBone, VRMC_node_constraint, VRMC_materials_mtoon, VRMC_springBone_extended_collider, VRMC_springBone_limit, VRMC_materials_hdr_emissiveMultiplier, and Khronos KHR_materials_emissive_strength. The validator accepts an explicit schema filename for the archived HDR extension whose schema filename does not follow the usual .schema.json convention.
 
 The schema job uses jsonschema only in CI. It is not a runtime dependency of VRM10.h.
 
@@ -83,7 +83,7 @@ A second historical project, saturday06/VRM-Validator, is a 2019 fork of Khronos
 The required CI jobs are:
 
 1. cpp: configure, compile standalone public-header smoke translation units, run parser unit tests, install the exported CMake package, and build/run an independent consumer with GCC and Clang.
-2. vrm-schema: validate valid and intentionally invalid fixtures for all seven in-scope VRM extension schemas and the related Khronos KHR_materials_emissive_strength schema against the pinned official schemas and their pinned shared glTF schemas.
+2. vrm-schema: validate valid and intentionally invalid fixtures for all eight in-scope VRM extension schemas and the related Khronos KHR_materials_emissive_strength schema against the pinned official schemas and their pinned shared glTF schemas.
 3. external-vrm-validator: build the pinned external validator, validate the minimal VRM-extension fixture, and upload its JSON report.
 
 A job should fail on:
@@ -131,3 +131,18 @@ The C++ integration test and external validator also process the release asset:
 The binary is not vendored. CI downloads it and verifies the SHA-256 before testing. The pinned asset currently exercises 90 nodes, four SpringBone chains, the nested `VRMC_springBone_extended_collider` extension, one MToon material, one texture, and one image. `scripts/extract_glb_json.py` is a test-only utility that reads the GLB v2 header and JSON chunk; it does not load BIN data or become part of the public library API.
 
 `vrm10_asset_tests` uses the extracted JSON with nlohmann::json, invokes each VRM10.h parser for extensions present in the asset, and passes the parsed typed data plus the complete glTF JSON to the cross-reference validators. The library derives its validation metadata internally. The independent VRM Validator also runs on the original `.vrm` file.
+
+
+## VRM Animation validation
+
+The C++ test suite covers VRMC_vrm_animation parsing, Humanoid bone restrictions,
+preset/custom expression names, LookAt data, node references, Humanoid hierarchy,
+and glTF Animation channel target paths. The official schema job validates positive
+and negative VRMA extension JSON fixtures against the pinned VRM Consortium schema.
+
+The VRM Animation validator inspects glTF JSON metadata only. It does not decode
+buffer or data-URI payloads, so it cannot inspect sampled translations/rotations,
+confirm that only the expression translation X component varies, or verify
+expression-weight sample ranges. The specification requires consuming
+implementations to clamp expression weights to [0, 1]; runtime playback remains
+outside this library.
