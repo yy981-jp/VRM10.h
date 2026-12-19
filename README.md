@@ -203,10 +203,10 @@ See [memo/VALIDATION.md](memo/VALIDATION.md) for pinned upstream revisions, exac
 ## VRM Animation (VRMA)
 
 VRM10.h parses and validates the JSON value of the glTF root extension
-\`extensions.VRMC_vrm_animation\`. It does not load a \`.vrma\` file, GLB chunks,
+`extensions.VRMC_vrm_animation`. It does not load a `.vrma` file, GLB chunks,
 or the binary data used by glTF Animation samplers.
 
-\`\`\`cpp
+```cpp
 nlohmann::json extension = /* glTF root extensions["VRMC_vrm_animation"] */;
 auto parsed = vrm10::parseVrmAnimation(extension);
 if (!parsed) {
@@ -216,9 +216,9 @@ if (!parsed) {
 
 const vrm10::VrmAnimation& animation = parsed.value();
 const auto report = vrm10::validate(animation, gltfJson);
-\`\`\`
+```
 
-The VRMA parser reuses the common \`HumanBone\` and \`Humanoid\` data model.
+The VRMA parser reuses the common `HumanBone` and `Humanoid` data model.
 Validation checks node references, Humanoid hierarchy and uniqueness, permitted
 preset/custom expression names, and glTF Animation channel target paths associated
 with Humanoid bones, Expressions, and LookAt. Since the library does not decode
