@@ -15,6 +15,7 @@ The library is a VRM extension parser, not a .vrm/GLB file loader.
 Implement the VRM 1.0 extensions and closely related extension data needed to consume a VRM 1.0 avatar:
 
 - VRMC_vrm
+- VRMC_vrm_animation
 - VRMC_springBone
 - VRMC_node_constraint
 - VRMC_materials_mtoon
@@ -28,7 +29,6 @@ The implementation must follow the VRM Consortium specifications and schemas, no
 ### Out of scope
 
 - VRM 0.x compatibility
-- VRM Animation (VRMC_vrm_animation / VRMA)
 - Loading GLB containers, binary buffers, images, or external resources
 - Rendering, animation evaluation, spring simulation, constraints evaluation, or engine-specific scene management
 - Providing a complete glTF object model
@@ -67,13 +67,13 @@ Keep four concerns separate:
 1. JSON parsing converts one extension JSON object into typed C++ data.
 2. Structural validation checks required fields, JSON types, array lengths, enum values, and specification-level value constraints.
 3. Cross-reference validation receives the complete glTF JSON document and derives the relevant array sizes, node-parent relationships, morph-target counts, and material properties internally. The library does not expose its derived validation context.
-4. Runtime interpretation belongs to the consuming application, not this library. The library does not evaluate node constraints, render MToon, or execute SpringBone simulation/limits.
+4. Runtime interpretation belongs to the consuming application, not this library. The library does not evaluate glTF animation curves, perform animation retargeting, evaluate node constraints, render MToon, or execute SpringBone simulation/limits.
 
 Extension parsers should be independently usable. A parser receives the JSON value of the extension itself, not a tinygltf::Model or the full glTF document.
 
 Typical extension placement in glTF is:
 
-- VRMC_vrm and VRMC_springBone: root extensions
+- VRMC_vrm, VRMC_vrm_animation, and VRMC_springBone: root extensions
 - VRMC_node_constraint: individual nodes[*].extensions
 - VRMC_materials_mtoon, VRMC_materials_hdr_emissiveMultiplier, and KHR_materials_emissive_strength: individual materials[*].extensions
 - VRMC_springBone_extended_collider: the location defined by its specification, attached to the corresponding spring-bone collider extension data

@@ -9,5 +9,6 @@
 #include <vrm10/parser/spring_bone_extended_collider.hpp>
 #include <vrm10/parser/spring_bone_limit.hpp>
 #include <vrm10/parser/vrm.hpp>
+#include <vrm10/parser/vrm_animation.hpp>
 #include <vrm10/result.hpp>
 #include <vrm10/validation.hpp>
