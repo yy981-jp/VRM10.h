@@ -28,7 +28,7 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-With `VRM10_BUILD_TESTS=ON`, the build also compiles each public header in an isolated translation unit to catch accidental dependence on include order.
+With `VRM10_BUILD_TESTS=ON`, the build also compiles each core public header in an isolated translation unit to catch accidental dependence on include order. Optional adapter headers with external dependencies are excluded.
 
 ## Installation
 
@@ -195,7 +195,23 @@ See [memo/DEVELOPMENT.md](memo/DEVELOPMENT.md) for architecture, scope, API, dat
 
 GitHub Actions runs C++17 tests with GCC and Clang, validates fixtures against the official VRM JSON Schema, and checks both a minimal fixture and the real `init.vrm` release asset with an independent VRM Validator. The real asset is pinned by SHA-256 and is downloaded during CI rather than committed to this repository.
 
-The C++ integration test extracts only the GLB JSON chunk and passes the extension objects plus caller-derived glTF metadata to VRM10.h. It does not add a GLB loader to the library.
+CTest runs the parser unit tests. The real-asset integration executable
+(`vrm10_asset_tests`) is built alongside them but is invoked separately because
+it uses a pinned release asset. To run the same real-asset check locally on a
+Unix-like shell after configuring and building with `VRM10_BUILD_TESTS=ON`:
+
+```sh
+mkdir -p build/real-vrm
+curl --fail --location --retry 3 --retry-all-errors \
+  https://github.com/yy981-jp/Scalix-Assets/releases/download/v0/init.vrm \
+  --output build/real-vrm/init.vrm
+echo "f6049be486b6406d469388164305d34c1af1c53043f3c9cb05db80df72b507b7  build/real-vrm/init.vrm" \
+  | sha256sum --check
+python3 scripts/extract_glb_json.py build/real-vrm/init.vrm build/real-vrm/init.json
+./build/vrm10_asset_tests build/real-vrm/init.json
+```
+
+The C++ integration test extracts the GLB JSON chunk and passes the parsed extension objects together with the complete glTF JSON document to VRM10.h. The library derives the metadata required for cross-reference validation internally. This does not add a GLB loader to the library.
 
 See [memo/VALIDATION.md](memo/VALIDATION.md) for pinned upstream revisions, exact coverage, and known limitations.
 
@@ -218,10 +234,11 @@ const vrm10::VrmAnimation& animation = parsed.value();
 const auto report = vrm10::validate(animation, gltfJson);
 ```
 
-The VRMA parser reuses the common `HumanBone` and `Humanoid` data model.
-Validation checks node references, Humanoid hierarchy and uniqueness, permitted
-preset/custom expression names, and glTF Animation channel target paths associated
-with Humanoid bones, Expressions, and LookAt. Since the library does not decode
-glTF buffer data, sampled values and interpolation curves are not inspected.
-Expression-weight clamping during playback remains the consuming application's
-responsibility.
+The VRMA parser reuses the common `HumanBone` and `Humanoid` data model. It
+checks extension-level rules such as required Humanoid bones, forbidden bone
+mappings, and permitted preset/custom expression names. Cross-reference validation
+checks node references, Humanoid hierarchy and uniqueness, and glTF Animation
+channel target paths associated with Humanoid bones, Expressions, and LookAt.
+Since the library does not decode glTF buffer data, sampled values and interpolation
+curves are not inspected. Expression-weight clamping during playback remains the
+consuming application's responsibility.
