@@ -42,10 +42,12 @@ inline Result<VrmAnimationExpressions> parseVrmAnimationExpressions(const Json& 
 }
 inline Result<VrmAnimationLookAt> parseVrmAnimationLookAt(const Json& json,const std::string& path) {
 	if (auto object=requireObject(json,path); !object) return object.error();
-	auto node=readRequiredUint32(json,"node",path); // Required by the official JSON Schema.
-	if (!node) return node.error();
 	VrmAnimationLookAt result;
-	result.node=NodeIndex{node.value()};
+	if (json.find("node")!=json.end()) {
+		auto node=readRequiredUint32(json,"node",path);
+		if (!node) return node.error();
+		result.node=NodeIndex{node.value()};
+	}
 	if (const auto it=json.find("offsetFromHeadBone");it!=json.end()) {
 		auto offset=readFloatArray<3>(*it,childPath(path,"offsetFromHeadBone"),{},true);
 		if (!offset) return offset.error();

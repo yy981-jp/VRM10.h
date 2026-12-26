@@ -501,7 +501,7 @@ struct VrmAnimationExpressions {
 	std::unordered_map<std::string, VrmAnimationExpression> custom;
 };
 struct VrmAnimationLookAt {
-	NodeIndex node;
+	std::optional<NodeIndex> node;
 	std::optional<std::array<float, 3>> offsetFromHeadBone;
 };
 struct VrmAnimation {

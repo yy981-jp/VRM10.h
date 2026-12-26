@@ -33,19 +33,31 @@ Json gltfFixture(){
 }
 void parserTests(){
 	auto p=vrm10::parseVrmAnimation(fixture());check(bool(p),"valid extension parses");
-	if(p){check(p.value().humanoid.has_value(),"Humanoid set");check(p.value().expressions->preset.count("happy")==1,"preset loaded");check(p.value().lookAt->node.value==18,"LookAt loaded");}
+	if(p){check(p.value().humanoid.has_value(),"Humanoid set");check(p.value().expressions->preset.count("happy")==1,"preset loaded");check(p.value().lookAt->node&&p.value().lookAt->node->value==18,"LookAt node loaded");}
 	check(bool(vrm10::parseVrmAnimation(Json{{"specVersion","1.0"}})),"all optional parts may be omitted");
+	auto lookAtWithoutFields=Json{{"specVersion","1.0"},{"lookAt",Json::object()}};
+	check(bool(vrm10::parseVrmAnimation(lookAtWithoutFields)),"LookAt fields may both be omitted");
+	auto lookAtWithNode=lookAtWithoutFields;lookAtWithNode["lookAt"]["node"]=18;
+	check(bool(vrm10::parseVrmAnimation(lookAtWithNode)),"LookAt offset may be omitted");
+	auto lookAtWithOffset=lookAtWithoutFields;lookAtWithOffset["lookAt"]["offsetFromHeadBone"]={0.0,0.06,0.0};
+	check(bool(vrm10::parseVrmAnimation(lookAtWithOffset)),"LookAt node may be omitted");
 	auto v=vrm10::parseVrmAnimation(Json::object());check(!v&&v.error().code==vrm10::ErrorCode::MissingField,"specVersion required");
 	auto bad=fixture();bad["humanoid"]["humanBones"].erase("leftHand");check(!vrm10::parseVrmAnimation(bad),"required bone required");
 	bad=fixture();bad["humanoid"]["humanBones"]["leftEye"]={{"node",19}};check(!vrm10::parseVrmAnimation(bad),"Eye bone forbidden");
 	bad=fixture();bad["expressions"]["preset"]["lookUp"]={{"node",20}};check(!vrm10::parseVrmAnimation(bad),"LookUp preset forbidden");
 	bad=fixture();bad["expressions"]["custom"]["blink"]={{"node",20}};check(!vrm10::parseVrmAnimation(bad),"reserved custom name forbidden");
-	bad=fixture();bad["lookAt"].erase("node");check(!vrm10::parseVrmAnimation(bad),"LookAt node required");
+	bad=fixture();bad["lookAt"]["node"]="18";check(!vrm10::parseVrmAnimation(bad),"LookAt node type checked when present");
 	bad=fixture();bad["lookAt"]["offsetFromHeadBone"]={0.0,1.0};check(!vrm10::parseVrmAnimation(bad),"LookAt offset length checked");
 }
 void validatorTests(){
 	auto p=vrm10::parseVrmAnimation(fixture());check(bool(p),"validator input parses");if(!p)return;
 	auto g=gltfFixture();check(vrm10::validate(p.value(),g).empty(),"valid hierarchy and channel paths pass");
+	auto withoutLookAtNode=vrm10::parseVrmAnimation(Json{{"specVersion","1.0"},{"lookAt",Json::object()}});
+	check(bool(withoutLookAtNode),"LookAt without node parses for validation");
+	if(withoutLookAtNode){
+		auto noLookAtTarget=gltfFixture();noLookAtTarget["animations"][0]["channels"][3]["target"]["path"]="scale";
+		check(!hasIssue(vrm10::validate(withoutLookAtNode.value(),noLookAtTarget),"vrma-look-at-animation-path-invalid"),"LookAt channel validation is skipped without a node");
+	}
 	auto x=p.value();x.expressions->preset["happy"].node=vrm10::NodeIndex{99};
 	check(hasIssue(vrm10::validate(x,g),"node-index-out-of-range"),"bad node index reported");
 	x=p.value();(*x.humanoid)[vrm10::HumanBone::leftHand]=vrm10::NodeIndex{10};

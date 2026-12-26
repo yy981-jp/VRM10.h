@@ -530,7 +530,7 @@ inline ValidationReport validateVrmAnimationData(const VrmAnimation& animation,c
 		checkMap(animation.expressions->preset,"preset",true);
 		checkMap(animation.expressions->custom,"custom",false);
 	}
-	if(animation.lookAt) checkNode("/lookAt/node",animation.lookAt->node);
+	if(animation.lookAt&&animation.lookAt->node) checkNode("/lookAt/node",*animation.lookAt->node);
 	return report;
 }
 inline ValidationReport validateVrmAnimationChannels(const VrmAnimation& animation,const nlohmann::json& gltf) {
@@ -550,7 +550,7 @@ inline ValidationReport validateVrmAnimationChannels(const VrmAnimation& animati
 		for(const auto& item:animation.expressions->custom) expressionNodes.insert(item.second.node.value);
 	}
 	std::optional<std::uint32_t> lookAt;
-	if(animation.lookAt) lookAt=animation.lookAt->node.value;
+	if(animation.lookAt&&animation.lookAt->node) lookAt=animation.lookAt->node->value;
 	for(std::size_t ai=0;ai<animations->size();++ai) {
 		const auto& anim=(*animations)[ai];
 		if(!anim.is_object()) continue;
